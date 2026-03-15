@@ -28,8 +28,13 @@ guard FileManager.default.fileExists(atPath: videoPath) else {
     exit(1)
 }
 
+guard let contentView = window.contentView else {
+    fputs("moving-wallpaper: window has no content view\n", stderr)
+    exit(1)
+}
+
 // Stored at top level to keep VideoPlayer alive for the duration of the run loop.
 var player: VideoPlayer? = VideoPlayer()
-player?.attach(to: window.contentView!, videoURL: videoURL)
+player?.attach(to: contentView, videoURL: videoURL)
 
 NSApp.run()
