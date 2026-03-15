@@ -9,16 +9,19 @@ func loadConfig() -> Config {
     let configPath = ("~/.config/moving-wallpaper/config.json" as NSString).expandingTildeInPath
     let url = URL(fileURLWithPath: configPath)
 
-    guard let data = try? Data(contentsOf: url) else {
-        fputs("moving-wallpaper: cannot read config at \(configPath)\n", stderr)
+    let data: Data
+    do {
+        data = try Data(contentsOf: url)
+    } catch {
+        fputs("moving-wallpaper: cannot read config at \(configPath): \(error.localizedDescription)\n", stderr)
         exit(1)
     }
 
     let decoder = JSONDecoder()
-    guard let config = try? decoder.decode(Config.self, from: data) else {
-        fputs("moving-wallpaper: config.json is malformed — expected {\"video\": \"...\", \"display\": 0}\n", stderr)
+    do {
+        return try decoder.decode(Config.self, from: data)
+    } catch {
+        fputs("moving-wallpaper: config.json is malformed — expected {\"video\": \"...\", \"display\": 0}: \(error.localizedDescription)\n", stderr)
         exit(1)
     }
-
-    return config
 }
