@@ -5,7 +5,6 @@ NSApp.setActivationPolicy(.accessory)
 
 let config = loadConfig()
 
-// Resolve target display — fall back to primary if index is out of range.
 let screens = NSScreen.screens
 guard !screens.isEmpty else {
     fputs("moving-wallpaper: no displays found\n", stderr)
@@ -20,5 +19,17 @@ if config.display < screens.count {
 }
 
 let window = WallpaperWindow(screen: screen)
+
+let videoPath = (config.video as NSString).expandingTildeInPath
+let videoURL = URL(fileURLWithPath: videoPath)
+
+guard FileManager.default.fileExists(atPath: videoPath) else {
+    fputs("moving-wallpaper: video file not found at \(videoPath)\n", stderr)
+    exit(1)
+}
+
+// Stored at top level to keep VideoPlayer alive for the duration of the run loop.
+var player: VideoPlayer? = VideoPlayer()
+player?.attach(to: window.contentView!, videoURL: videoURL)
 
 NSApp.run()
