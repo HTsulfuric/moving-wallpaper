@@ -4,10 +4,10 @@ import CoreGraphics
 final class WallpaperWindow: NSWindow {
 
     init(screen: NSScreen) {
-        // Use the designated initializer (no screen: param — that overload is a convenience init).
-        // We set the frame explicitly after construction.
+        // Use the designated initializer (the screen: overload is a convenience init).
+        // NSRect.zero here is intentional — setFrame() below owns the final position.
         super.init(
-            contentRect: screen.frame,
+            contentRect: .zero,
             styleMask: .borderless,
             backing: .buffered,
             defer: false
@@ -26,12 +26,17 @@ final class WallpaperWindow: NSWindow {
             .fullScreenAuxiliary
         ]
 
-        self.styleMask = .borderless
         // Clear + non-opaque so no black flash appears before the first video frame.
         self.backgroundColor = .clear
         self.isOpaque = false
         self.ignoresMouseEvents = true
+
+        // Cover the full display (including menu bar and dock area) — intentionally
+        // using frame, not visibleFrame, so the video fills the entire screen.
         self.setFrame(screen.frame, display: false)
-        self.makeKeyAndOrderFront(nil)
+
+        // orderFront (not makeKeyAndOrderFront) — this window should never steal
+        // keyboard focus from the user.
+        self.orderFront(nil)
     }
 }
