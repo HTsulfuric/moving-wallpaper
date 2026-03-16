@@ -21,10 +21,10 @@ A single `README.md` in the repo root. Contents:
 - **What it does** — one-sentence description
 - **Requirements** — macOS 14+, Homebrew, Swift
 - **Build & Install** — `swift build -c release`, copy binary, copy plist, `launchctl bootstrap`
-- **Config format** — JSON example with all fields documented (multi-display format)
+- **Config format** — JSON example using the new multi-display format only (old format is dropped; show old → new migration example inline)
 - **Start/stop/status commands** — the three launchctl commands users need
-- **Changing the video** — edit config, no restart needed (launchd restarts automatically)
-- **Logs** — location of the log file for debugging
+- **Changing the video** — edit config.json, launchd will restart the agent automatically (due to KeepAlive)
+- **Logs** — `~/Library/Logs/moving-wallpaper.log`
 
 No new source files. No code changes.
 
@@ -34,7 +34,7 @@ No new source files. No code changes.
 
 ### Config schema change (breaking)
 
-Current:
+Old format (dropped):
 ```json
 {
   "video": "/path/to/video.mp4",
@@ -42,7 +42,7 @@ Current:
 }
 ```
 
-New:
+New format:
 ```json
 {
   "displays": [
@@ -52,39 +52,59 @@ New:
 }
 ```
 
-The old single-display format is dropped. The user's `~/.config/moving-wallpaper/config.json` must be updated manually to the new format.
+The user must manually update `~/.config/moving-wallpaper/config.json` to the new format. The README includes a migration example.
+
+An empty `displays` array (`[]`) is treated the same as all entries failing — causes `exit(1)` with an error message.
 
 ### Files changed
 
 #### `Sources/moving-wallpaper/Config.swift`
 
 - Add `DisplayEntry` struct: `{ video: String, display: Int }`
-- Change `Config` struct: `{ displays: [DisplayEntry] }` (drops `video` and `display` top-level fields)
-- Update error message to reflect new schema shape
+- Replace `Config` struct body: was `{ video: String, display: Int }`, now `{ displays: [DisplayEntry] }`
+- Update the malformed-JSON error message to reflect the new schema shape
 
 #### `Sources/moving-wallpaper/main.swift`
 
-Replace the single-display logic with a loop over `config.displays`:
+Replace the single-display block with a loop over `config.displays`. For each entry, perform these checks **before** creating any objects (all synchronous, so a failed entry can be skipped cleanly):
 
-- For each entry:
-  - If `entry.display >= screens.count` → log warning to stderr, `continue`
-  - If video file not found at `entry.video` → log warning to stderr, `continue`
-  - If `window.contentView == nil` → log warning to stderr, `continue`
-  - Otherwise: create `WallpaperWindow` + `VideoPlayer`, store both in top-level arrays to keep them alive
-- After the loop: if zero windows were created → `fputs` error + `exit(1)`
+1. If `entry.display >= screens.count` → `fputs` warning to stderr, `continue`
+2. If video file not found (`FileManager.fileExists`) → `fputs` warning to stderr, `continue`
+3. Create `WallpaperWindow(screen: screens[entry.display])`
+4. If `window.contentView == nil` → `fputs` warning to stderr, `continue`
+5. Create `VideoPlayer`, call `attach(to: contentView, videoURL: videoURL)`
+6. Append `window` to `windows`, append `player` to `players`
 
-Top-level arrays `var windows: [WallpaperWindow]` and `var players: [VideoPlayer]` keep all instances alive for the duration of the run loop.
+After the loop: if `windows.isEmpty` → `fputs` error + `exit(1)`.
 
-### Error handling
+File-level `var windows: [WallpaperWindow] = []` and `var players: [VideoPlayer] = []` keep all instances alive for the run loop lifetime.
 
-Per-entry errors are non-fatal (warn + skip). Only a total failure (no displays configured) causes `exit(1)`. This means the app continues running on all reachable displays even if one entry has a bad video path or a disconnected monitor.
+### VideoPlayer error handling (unchanged)
+
+`VideoPlayer.swift` is not modified. Its existing KVO callback calls `exit(1)` on `AVPlayerItem.status == .failed`. This means an AVFoundation-level load failure (corrupt file, unsupported codec) still exits the whole app. This is acceptable because:
+- The synchronous file-existence check in main.swift catches missing files before the player is created
+- AVFoundation failures on local MP4 files are rare edge cases
+- Making VideoPlayer non-fatal would require significant refactoring (callbacks or delegation) for minimal benefit
 
 ### No changes to
 
-- `WallpaperWindow.swift` — unchanged
-- `VideoPlayer.swift` — unchanged
-- `Package.swift` — unchanged
-- `com.moving-wallpaper.plist` — unchanged
+- `WallpaperWindow.swift`
+- `VideoPlayer.swift`
+- `Package.swift`
+- `com.moving-wallpaper.plist`
+
+---
+
+## Error Handling Summary
+
+| Condition | Behavior |
+|-----------|----------|
+| Empty `displays` array | `exit(1)` — no displays configured |
+| `display` index out of range | warn + skip entry (display not connected) |
+| Video file not found | warn + skip entry |
+| `contentView` nil | warn + skip entry |
+| All entries skipped | `exit(1)` — no windows created |
+| AVFoundation load failure | `exit(1)` — whole app exits (existing behavior) |
 
 ---
 
@@ -93,3 +113,4 @@ Per-entry errors are non-fatal (warn + skip). Only a total failure (no displays 
 - Hot-reloading the config without restart
 - Reacting to monitor connect/disconnect at runtime
 - Deduplication if the same display index appears twice in the config
+- Migration script for old config format
