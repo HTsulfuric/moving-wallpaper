@@ -1,8 +1,12 @@
 import Foundation
 
-struct Config: Decodable {
+struct DisplayEntry: Decodable {
     let video: String
     let display: Int
+}
+
+struct Config: Decodable {
+    let displays: [DisplayEntry]
 }
 
 func loadConfig() -> Config {
@@ -21,7 +25,7 @@ func loadConfig() -> Config {
     do {
         return try decoder.decode(Config.self, from: data)
     } catch {
-        fputs("moving-wallpaper: config.json is malformed — expected {\"video\": \"...\", \"display\": 0}: \(error.localizedDescription)\n", stderr)
+        fputs("moving-wallpaper: config.json is malformed — expected {\"displays\": [{\"video\": \"...\", \"display\": 0}]}: \(error.localizedDescription)\n", stderr)
         exit(1)
     }
 }
