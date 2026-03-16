@@ -10,31 +10,41 @@ guard !screens.isEmpty else {
     fputs("moving-wallpaper: no displays found\n", stderr)
     exit(1)
 }
-let screen: NSScreen
-if config.display < screens.count {
-    screen = screens[config.display]
-} else {
-    fputs("moving-wallpaper: display index \(config.display) out of range, using primary display\n", stderr)
-    screen = screens[0]
+
+// Try each display entry; skip on sync validation failures, exit(1) if none succeed.
+var windows: [WallpaperWindow] = []
+var players: [VideoPlayer] = []
+
+for entry in config.displays {
+    guard entry.display < screens.count else {
+        fputs("moving-wallpaper: display \(entry.display) not connected, skipping\n", stderr)
+        continue
+    }
+
+    let videoPath = (entry.video as NSString).expandingTildeInPath
+    guard FileManager.default.fileExists(atPath: videoPath) else {
+        fputs("moving-wallpaper: video not found at \(videoPath), skipping display \(entry.display)\n", stderr)
+        continue
+    }
+
+    let screen = screens[entry.display]
+    let window = WallpaperWindow(screen: screen)
+
+    guard let contentView = window.contentView else {
+        fputs("moving-wallpaper: window has no content view for display \(entry.display), skipping\n", stderr)
+        continue
+    }
+
+    let player = VideoPlayer()
+    player.attach(to: contentView, videoURL: URL(fileURLWithPath: videoPath))
+
+    windows.append(window)
+    players.append(player)
 }
 
-let window = WallpaperWindow(screen: screen)
-
-let videoPath = (config.video as NSString).expandingTildeInPath
-let videoURL = URL(fileURLWithPath: videoPath)
-
-guard FileManager.default.fileExists(atPath: videoPath) else {
-    fputs("moving-wallpaper: video file not found at \(videoPath)\n", stderr)
+guard !windows.isEmpty else {
+    fputs("moving-wallpaper: no displays could be configured\n", stderr)
     exit(1)
 }
-
-guard let contentView = window.contentView else {
-    fputs("moving-wallpaper: window has no content view\n", stderr)
-    exit(1)
-}
-
-// Stored at top level to keep VideoPlayer alive for the duration of the run loop.
-var player: VideoPlayer? = VideoPlayer()
-player?.attach(to: contentView, videoURL: videoURL)
 
 NSApp.run()
