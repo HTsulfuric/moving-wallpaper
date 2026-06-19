@@ -1,5 +1,17 @@
 import Foundation
 
+enum MediaType: Equatable {
+    case video, image
+
+    init?(path: String) {
+        switch (path as NSString).pathExtension.lowercased() {
+        case "mp4", "mov", "m4v": self = .video
+        case "jpg", "jpeg", "png": self = .image
+        default: return nil
+        }
+    }
+}
+
 struct DisplayEntry: Decodable {
     let video: String
     let display: Int
