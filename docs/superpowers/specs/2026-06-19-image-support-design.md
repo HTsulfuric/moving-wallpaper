@@ -19,6 +19,10 @@ Rename `DisplayEntry.video` to `DisplayEntry.path` — the field can now hold ei
 
 This is a breaking change to existing `config.json` files (rename `video` → `path`). No backward-compat shim — users update the one key.
 
+Two existing stderr messages reference the old field/concept by name and need updating for consistency:
+- `Config.swift`'s malformed-JSON error currently prints `{"video": "...", "display": 0}` — update to `{"path": "...", "display": 0}`.
+- `main.swift`'s "video not found at ..." message — update to "path not found at ..." (it now covers both media types).
+
 ## Media type detection
 
 Type is inferred from the file extension, not declared explicitly. Add to `Config.swift`:
@@ -48,7 +52,7 @@ In the per-entry loop, after the existing file-exists check:
 3. If `.video`, attach a `VideoPlayer` as today.
 4. If `.image`, attach the new `ImageRenderer`.
 
-The `players` array currently typed `[VideoPlayer]` becomes `[AnyObject]`, since it exists purely to retain the player/renderer instances for the lifetime of the app (no shared interface is needed between the two types).
+The `players` array currently typed `[VideoPlayer]` becomes `[AnyObject]`, since it exists purely to retain the player/renderer instances for the lifetime of the app. No shared protocol is introduced now (YAGNI) — if future work needs per-display teardown/resize, a common interface can be added then.
 
 ## ImageRenderer (new file: ImageRenderer.swift)
 
@@ -63,11 +67,14 @@ final class ImageRenderer {
 ```
 
 - Loads the image with `NSImage(contentsOf: imageURL)`.
-- If loading fails (`nil` or no valid `CGImage` representation), print a stderr error and `exit(1)` — matching `VideoPlayer`'s failed-load handling (load failures after the window is already showing are treated as fatal, not skippable, since the file-exists check already passed).
+- Obtains a `CGImage` via `NSImage.cgImage(forProposedRect:context:hints:)` — this is not a trivial property and must be called explicitly (passing `nil`/`nil`/`nil` for the proposed rect, context, and hints, since the layer's `contentsGravity` handles fitting, not the image itself).
+- If either step fails (`NSImage(contentsOf:)` returns `nil`, or `cgImage(forProposedRect:...)` returns `nil`), print a stderr error and `exit(1)` — matching `VideoPlayer`'s failed-load handling (load failures after the window is already showing are treated as fatal, not skippable, since the file-exists check already passed).
 - Renders via a `CALayer`:
+  - `view.wantsLayer = true` (must be set explicitly here — for an image-only display entry, `VideoPlayer` is never invoked, so nothing else sets this on the content view)
   - `layer.contents = cgImage`
   - `layer.contentsGravity = .resizeAspectFill` (matches `AVLayerVideoGravity.resizeAspectFill` used by `VideoPlayer`, so video and image entries fill the display identically)
   - `layer.frame = view.bounds`
+  - `view.layer?.addSublayer(layer)`
 - No looping, no playback state — the layer is set once and stays static.
 
 ## Out of scope
