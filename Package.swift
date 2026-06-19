@@ -8,6 +8,11 @@ let package = Package(
         .executableTarget(
             name: "moving-wallpaper",
             path: "Sources/moving-wallpaper"
+        ),
+        .testTarget(
+            name: "moving-wallpaperTests",
+            dependencies: ["moving-wallpaper"],
+            path: "Tests/moving-wallpaperTests"
         )
     ]
 )
