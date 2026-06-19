@@ -13,7 +13,7 @@ enum MediaType: Equatable {
 }
 
 struct DisplayEntry: Decodable {
-    let video: String
+    let path: String
     let display: Int
 }
 
@@ -37,7 +37,7 @@ func loadConfig() -> Config {
     do {
         return try decoder.decode(Config.self, from: data)
     } catch {
-        fputs("moving-wallpaper: config.json is malformed — expected {\"displays\": [{\"video\": \"...\", \"display\": 0}]}: \(error.localizedDescription)\n", stderr)
+        fputs("moving-wallpaper: config.json is malformed — expected {\"displays\": [{\"path\": \"...\", \"display\": 0}]}: \(error.localizedDescription)\n", stderr)
         exit(1)
     }
 }
