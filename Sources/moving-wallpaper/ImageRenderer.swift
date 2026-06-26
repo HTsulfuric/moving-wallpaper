@@ -1,6 +1,8 @@
 import AppKit
 
 final class ImageRenderer {
+    private var imageLayer: CALayer?
+
     func attach(to view: NSView, imageURL: URL) {
         guard let image = NSImage(contentsOf: imageURL),
               let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
@@ -15,5 +17,6 @@ final class ImageRenderer {
         layer.contentsGravity = .resizeAspectFill
         layer.frame = view.bounds
         view.layer?.addSublayer(layer)
+        imageLayer = layer
     }
 }
