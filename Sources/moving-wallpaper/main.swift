@@ -13,7 +13,7 @@ guard !screens.isEmpty else {
 
 // Try each display entry; skip on sync validation failures, exit(1) if none succeed.
 var windows: [WallpaperWindow] = []
-var players: [VideoPlayer] = []
+var players: [AnyObject] = []
 
 for entry in config.displays {
     guard entry.display < screens.count else {
@@ -21,9 +21,14 @@ for entry in config.displays {
         continue
     }
 
-    let videoPath = (entry.video as NSString).expandingTildeInPath
-    guard FileManager.default.fileExists(atPath: videoPath) else {
-        fputs("moving-wallpaper: video not found at \(videoPath), skipping display \(entry.display)\n", stderr)
+    let path = (entry.path as NSString).expandingTildeInPath
+    guard FileManager.default.fileExists(atPath: path) else {
+        fputs("moving-wallpaper: path not found at \(path), skipping display \(entry.display)\n", stderr)
+        continue
+    }
+
+    guard let mediaType = MediaType(path: path) else {
+        fputs("moving-wallpaper: unrecognized file type for \(path), skipping display \(entry.display)\n", stderr)
         continue
     }
 
@@ -35,11 +40,18 @@ for entry in config.displays {
         continue
     }
 
-    let player = VideoPlayer()
-    player.attach(to: contentView, videoURL: URL(fileURLWithPath: videoPath))
+    switch mediaType {
+    case .video:
+        let player = VideoPlayer()
+        player.attach(to: contentView, videoURL: URL(fileURLWithPath: path))
+        players.append(player)
+    case .image:
+        let renderer = ImageRenderer()
+        renderer.attach(to: contentView, imageURL: URL(fileURLWithPath: path))
+        players.append(renderer)
+    }
 
     windows.append(window)
-    players.append(player)
 }
 
 guard !windows.isEmpty else {
