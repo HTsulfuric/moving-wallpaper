@@ -1,6 +1,6 @@
 # moving-wallpaper
 
-A macOS launch agent that plays a seamlessly looping MP4 video as your desktop wallpaper. Supports multiple displays with a different video per display. Starts automatically on login. No dock icon, no menu bar — configure once and forget.
+A macOS launch agent that displays a seamlessly looping video or a static image as your desktop wallpaper. Supports multiple displays with a different video or image per display. Starts automatically on login. No dock icon, no menu bar — configure once and forget.
 
 ## Requirements
 
@@ -42,26 +42,27 @@ mkdir -p ~/.config/moving-wallpaper
 ```json
 {
   "displays": [
-    { "video": "/Users/you/Videos/wallpaper.mp4", "display": 0 },
-    { "video": "/Users/you/Videos/wallpaper2.mp4", "display": 1 }
+    { "path": "/Users/you/Videos/wallpaper.mp4", "display": 0 },
+    { "path": "/Users/you/Pictures/wallpaper2.jpg", "display": 1 }
   ]
 }
 ```
 
 - `display` — zero-based index (`0` = primary display, `1` = first external, etc.)
-- `video` — absolute path to an MP4 file (tilde `~` supported)
+- `path` — absolute path to a video (`.mp4`, `.mov`, `.m4v`) or image (`.jpg`, `.jpeg`, `.png`) file (tilde `~` supported). Type is auto-detected from the extension.
+- Unrecognized file extensions are skipped with a warning in the logs
 - Disconnected displays are silently skipped — safe to list monitors you don't always have plugged in
 
 **Migrating from the old single-display format?**
 
 Old:
 ```json
-{ "video": "/path/to/video.mp4", "display": 0 }
+{ "path": "/path/to/video.mp4", "display": 0 }
 ```
 
 New:
 ```json
-{ "displays": [{ "video": "/path/to/video.mp4", "display": 0 }] }
+{ "displays": [{ "path": "/path/to/video.mp4", "display": 0 }] }
 ```
 
 ## Start / Stop / Status
@@ -77,7 +78,7 @@ launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.moving-wallpaper.plist
 launchctl list | grep moving-wallpaper
 ```
 
-## Changing the Video
+## Changing the Wallpaper
 
 Edit `~/.config/moving-wallpaper/config.json` with the new path. Because `KeepAlive = true` is set in the launch agent, launchd will automatically restart the agent within a few seconds — no manual restart needed.
 
