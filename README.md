@@ -31,6 +31,8 @@ cp com.moving-wallpaper.plist ~/Library/LaunchAgents/
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.moving-wallpaper.plist
 ```
 
+**After every rebuild:** the binary is ad-hoc signed, so its code hash changes and macOS asks again for access to protected folders (Downloads, Desktop, Documents) the first time it opens a video there. Until you click Allow, playback silently waits and only the static wallpaper shows. Either click Allow, or keep videos outside those folders (e.g. `~/Videos`).
+
 ## Config
 
 Create `~/.config/moving-wallpaper/config.json`:
