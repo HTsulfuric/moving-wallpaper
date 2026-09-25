@@ -22,7 +22,11 @@ struct Config: Decodable {
 }
 
 func loadConfig() -> Config {
-    let configPath = ("~/.config/moving-wallpaper/config.json" as NSString).expandingTildeInPath
+    // MOVING_WALLPAPER_CONFIG lets a dev build run against a scratch config
+    // without touching the one the launch agent uses.
+    let rawPath = ProcessInfo.processInfo.environment["MOVING_WALLPAPER_CONFIG"]
+        ?? "~/.config/moving-wallpaper/config.json"
+    let configPath = (rawPath as NSString).expandingTildeInPath
     let url = URL(fileURLWithPath: configPath)
 
     let data: Data
