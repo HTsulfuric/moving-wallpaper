@@ -83,12 +83,18 @@ Floating notes backed by local text/Markdown files, drawn on top of the desktop.
 - `file` — path to a text or Markdown file (tilde `~` supported)
 - `display` — zero-based display index, same as wallpapers
 - `x`, `y` — top-left corner of the note in points, measured from the top-left of that display
-- `width` — note width in points; height grows to fit the text
-- All fields are required
+- `width` — note width in points; the note is at least square and grows taller to fit the text
+- `color` — optional paper color: `yellow` (default), `orange`, `red`, `green`, `blue`, `purple` (Nord Aurora/Frost)
+- All fields except `color` are required
 
-Markdown support is inline only — bold, italic, `code`, and links. Line breaks are preserved; headings and lists render as plain text lines.
+Note syntax, one item per line:
 
-Notes render as a dark, translucent card above desktop icons and below normal windows, visible on every Space. Clicking a note opens its file in the default app for that file type — e.g. set `.md` to open in Obsidian or your editor via Finder > Get Info > Open with > Change All. Saving the file updates the note live, including editors that save atomically.
+- `# Heading` — larger bold line
+- `- [ ] task` / `- [x] task` — checkbox; done items are struck through and dimmed
+- `- item` — bullet, with wrapped lines indented under the text
+- Inline Markdown within a line — bold, italic, `code`, and links
+
+Notes look like sticky notes: square paper with a strip of tape, tilted slightly (the angle is derived from the file path, so it is stable across restarts). They sit above desktop icons and below normal windows, visible on every Space. Text uses HackGen Console NF when installed, falling back to the system monospaced font. Clicking a note opens its file in the default app for that file type — e.g. set `.md` to open in Obsidian or your editor via Finder > Get Info > Open with > Change All. Saving the file updates the note live, including editors that save atomically.
 
 A missing file shows a placeholder and appears once the file is created. A disconnected display skips its notes.
 
