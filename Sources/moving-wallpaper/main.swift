@@ -54,8 +54,37 @@ for entry in config.displays {
     windows.append(window)
 }
 
-guard !windows.isEmpty else {
-    fputs("moving-wallpaper: no displays could be configured\n", stderr)
+// Notes are independent of wallpapers: a display can show notes without a wallpaper entry.
+var noteWindows: [NoteWindow] = []
+var noteWatchers: [FileWatcher] = []
+
+for note in config.notes {
+    guard note.display < screens.count else {
+        fputs("moving-wallpaper: display \(note.display) not connected, skipping note \(note.file)\n", stderr)
+        continue
+    }
+
+    // A missing file is not skipped: the note shows a placeholder and the watcher
+    // picks the file up once it is created.
+    let fileURL = URL(fileURLWithPath: (note.file as NSString).expandingTildeInPath)
+    let noteWindow = NoteWindow(
+        screen: screens[note.display],
+        fileURL: fileURL,
+        origin: CGPoint(x: note.x, y: note.y),
+        width: CGFloat(note.width)
+    )
+
+    let watcher = FileWatcher(url: fileURL) { [weak noteWindow] in
+        noteWindow?.reload()
+    }
+    watcher.start()
+
+    noteWindows.append(noteWindow)
+    noteWatchers.append(watcher)
+}
+
+guard !windows.isEmpty || !noteWindows.isEmpty else {
+    fputs("moving-wallpaper: no displays or notes could be configured\n", stderr)
     exit(1)
 }
 

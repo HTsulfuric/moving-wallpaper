@@ -17,8 +17,29 @@ struct DisplayEntry: Decodable {
     let display: Int
 }
 
+struct NoteEntry: Decodable {
+    let file: String
+    let display: Int
+    // Top-left corner in points, measured from the top-left of the display.
+    let x: Double
+    let y: Double
+    let width: Double
+}
+
 struct Config: Decodable {
     let displays: [DisplayEntry]
+    let notes: [NoteEntry]
+
+    private enum CodingKeys: String, CodingKey {
+        case displays, notes
+    }
+
+    // Both keys are optional so a config can hold only wallpapers or only notes.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        displays = try container.decodeIfPresent([DisplayEntry].self, forKey: .displays) ?? []
+        notes = try container.decodeIfPresent([NoteEntry].self, forKey: .notes) ?? []
+    }
 }
 
 func loadConfig() -> Config {
@@ -41,7 +62,7 @@ func loadConfig() -> Config {
     do {
         return try decoder.decode(Config.self, from: data)
     } catch {
-        fputs("moving-wallpaper: config.json is malformed — expected {\"displays\": [{\"path\": \"...\", \"display\": 0}]}: \(error.localizedDescription)\n", stderr)
+        fputs("moving-wallpaper: config.json is malformed — expected {\"displays\": [{\"path\": \"...\", \"display\": 0}], \"notes\": [{\"file\": \"...\", \"display\": 0, \"x\": 40, \"y\": 80, \"width\": 360}]}: \(error.localizedDescription)\n", stderr)
         exit(1)
     }
 }
