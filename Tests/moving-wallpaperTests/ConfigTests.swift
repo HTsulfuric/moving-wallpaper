@@ -22,6 +22,16 @@ final class ConfigTests: XCTestCase {
         XCTAssertEqual(config.notes[0].width, 360)
     }
 
+    func testNoteColorIsOptional() throws {
+        let config = try decode(#"{"notes": [{"file": "a", "display": 0, "x": 0, "y": 0, "width": 200}, {"file": "b", "display": 0, "x": 0, "y": 0, "width": 200, "color": "blue"}]}"#)
+        XCTAssertNil(config.notes[0].color)
+        XCTAssertEqual(config.notes[1].color, .blue)
+    }
+
+    func testUnknownNoteColorIsMalformed() {
+        XCTAssertThrowsError(try decode(#"{"notes": [{"file": "a", "display": 0, "x": 0, "y": 0, "width": 200, "color": "pink"}]}"#))
+    }
+
     func testNoteMissingFieldIsMalformed() {
         XCTAssertThrowsError(try decode(#"{"notes": [{"file": "~/n.md", "display": 0}]}"#))
     }

@@ -71,7 +71,8 @@ for note in config.notes {
         screen: screens[note.display],
         fileURL: fileURL,
         origin: CGPoint(x: note.x, y: note.y),
-        width: CGFloat(note.width)
+        width: CGFloat(note.width),
+        color: note.color ?? .yellow
     )
 
     let watcher = FileWatcher(url: fileURL) { [weak noteWindow] in

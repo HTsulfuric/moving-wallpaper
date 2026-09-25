@@ -17,6 +17,10 @@ struct DisplayEntry: Decodable {
     let display: Int
 }
 
+enum NoteColor: String, Decodable {
+    case yellow, orange, red, green, blue, purple
+}
+
 struct NoteEntry: Decodable {
     let file: String
     let display: Int
@@ -24,6 +28,8 @@ struct NoteEntry: Decodable {
     let x: Double
     let y: Double
     let width: Double
+    // Paper color; defaults to yellow when omitted.
+    let color: NoteColor?
 }
 
 struct Config: Decodable {
